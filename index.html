@@ -2,68 +2,53 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متجر تجريبي</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--fg:#111;--line:#ccc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151515;--fg:#eee;--line:#444}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#151515;--fg:#eee;--line:#444}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:sans-serif;text-align:center}
-main{max-width:360px;margin:auto;padding:20px}
-input,select,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;font-size:16px;border:1px solid var(--line);border-radius:8px}
-button{cursor:pointer}
-p.order{border:1px solid var(--line);border-radius:8px;padding:10px}
+body{font-family:sans-serif;text-align:center;max-width:360px;margin:auto;padding:20px}
+input,select,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;font-size:16px}
+.order{border:1px solid #ccc;border-radius:8px;padding:10px}
 [hidden]{display:none}
 </style>
 </head>
 <body>
-<main>
-  <section id="store">
-    <h1>عسل الجبل</h1>
-    <button onclick="show('form')">اطلب الآن</button>
-  </section>
-
-  <section id="form" hidden>
-    <h2>أكمل طلبك</h2>
-    <form id="f">
-      <input id="name" placeholder="الاسم" required>
-      <select id="wilaya"><option>الجزائر</option></select>
-      <button>تأكيد الطلب</button>
-    </form>
-    <p id="msg"></p>
-    <button onclick="show('store')">رجوع</button>
-  </section>
-
-</main>
+<section id="store">
+  <h1>عسل الجبل</h1>
+  <button id="go">اطلب الآن</button>
+</section>
+<form id="f" hidden>
+  <h2>أكمل طلبك</h2>
+  <input id="name" placeholder="الاسم" required>
+  <select id="wilaya"><option>الجزائر</option></select>
+  <button id="send">تأكيد الطلب</button>
+  <p id="msg"></p>
+</form>
 <script>
+const URL_ = 'https://vpdakwvnkxfbfvnpdayo.supabase.co';
+const KEY = 'sb_publishable_P4eg9HqWKZC5uTCubibfFA_xTo9LRpD';
 const $ = id => document.getElementById(id);
-let memory = [];
 
-// قراءة الطلبيات من المخزن المشترك
-function getOrders(){
-  try { return JSON.parse(localStorage.getItem('orders')) || memory; }
-  catch(e) { return memory; }
-}
+$('go').onclick = () => { $('store').hidden = true; $('f').hidden = false; };
 
-// المتجر يكتب
-function saveOrder(order){
-  memory = [...getOrders(), order];
-  try { localStorage.setItem('orders', JSON.stringify(memory)); } catch(e) {}
-}
-
-function show(id){
-  ['store','form'].forEach(s => $(s).hidden = s !== id);
-  $('msg').textContent = '';
-}
-
-$('f').addEventListener('submit', e => {
+// المتجر يكتب في قاعدة البيانات
+$('f').onsubmit = async e => {
   e.preventDefault();
-  const name = $('name').value.trim();
-  if (!name) return;
-  saveOrder({ name, wilaya: $('wilaya').value });
-  e.target.reset();
-  $('msg').textContent = 'تم تسجيل طلبك ✅';
-});
+  $('send').disabled = true;
+  $('msg').textContent = 'جاري الإرسال...';
+  try {
+    const res = await fetch(URL_ + '/rest/v1/orders', {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name: $('name').value.trim(), wilaya: $('wilaya').value })
+    });
+    if (!res.ok) throw new Error(res.status);
+    e.target.reset();
+    $('msg').textContent = 'تم تسجيل طلبك ✅';
+  } catch (err) {
+    $('msg').textContent = 'فشل الإرسال: ' + err.message;
+  }
+  $('send').disabled = false;
+};
 </script>
 </body>
 </html>
